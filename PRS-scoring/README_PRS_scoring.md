@@ -44,7 +44,8 @@ Every check stops the run on failure.
 |---|---|---|
 | `pgen_root` | required | `<root>/chrom-N/postproc-pgen/dragen.{pgen,pvar,psam}` (AggV3 chromosome-level bi-allelic PGEN) |
 | `pheno_file` | required | `GEL_CM_REGENIE.phenotype.tsv` (`FID IID CM`); every sample is scored |
-| `weights_dir` | required | directory with `PRS_weights_p5e-8.tsv`, `PRS_weights_p5e-7.tsv`, `PRS_weights_p5e-6.tsv` |
+| `weights_p5e8`, `weights_p5e7`, `weights_p5e6` | required (or `weights_dir`) | one weight file per cut-off; on CloudOS pick each file as a data item (virtual folders cannot be selected). Each file must be named `PRS_weights_p<cut-off>.tsv`, so a file given under the wrong cut-off stops the run |
+| `weights_dir` | alternative | directory holding all three `PRS_weights_p<cut-off>.tsv`; not together with the per-file parameters |
 | `cutoffs` | `5e-8,5e-7,5e-6` | |
 | `expected_variants` | `5e-8:148,5e-7:217,5e-6:440` | |
 | `expected_samples` | `88690` | |
@@ -78,6 +79,8 @@ Run with Nextflow 26.04.6 and PLINK v2.0.0-b.1.4 (bioconda, osx-arm64), `-profil
 | GEL effect-allele frequency | max absolute difference 4.9e-07 |
 
 Seven failure tests each stopped the run with the intended message: wrong expected variant count; `EFFECT_ALLELE` not REF/ALT; alleles swapped in one file; weighted variant absent from the genotypes; wrong expected sample count; phenotype sample not genotyped; non-numeric weight.
+
+Weight input modes (2026-12-11): the three per-file parameters with each file in its own folder (as CloudOS stores uploads) gave scores byte-identical to `weights_dir`, and the same hand-calculation agreement. The run stopped, as intended, when both modes were given, when one file was missing, when a file did not exist, and when the 5e-7 file was given as `weights_p5e8`.
 
 Not covered locally: the container's plink2 build (alpha7, 2026-08-08) and AWS Batch staging of the chromosome-level files.
 
