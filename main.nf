@@ -38,7 +38,11 @@ Inputs (CloudOS parameters, see nextflow.config)
 ------------------------------------------------
 pgen_root    <root>/chrom-N/postproc-pgen/dragen.{pgen,pvar,psam}
 pheno_file   GEL_CM_REGENIE.phenotype.tsv (columns FID IID CM)
-weights_dir  directory with PRS_weights_p<cut-off>.tsv
+weights      either one file parameter per cut-off, named weights_p<cut-off>
+             without '-' (weights_p5e8, weights_p5e7, weights_p5e6), or
+             weights_dir = a directory holding all PRS_weights_p<cut-off>.tsv.
+             Each file's name must be PRS_weights_p<cut-off>.tsv, so a file
+             given under the wrong cut-off parameter stops the run.
 
 Checks (each stops the run on failure)
 --------------------------------------
@@ -572,7 +576,9 @@ workflow {
     if (params.help) {
         log.info '''
 GEL CM PRS scoring pipeline
-Required: --pgen_root --pheno_file --weights_dir
+Required: --pgen_root --pheno_file and either
+          --weights_p5e8 --weights_p5e7 --weights_p5e6 (one file per cut-off)
+          or --weights_dir (directory with PRS_weights_p<cut-off>.tsv)
 Default:  --cutoffs 5e-8,5e-7,5e-6
           --expected_variants 5e-8:148,5e-7:217,5e-6:440
           --expected_samples 88690 --chromosomes 1-22
@@ -583,7 +589,7 @@ CloudOS supplies the execution backend and work directory.
         return
     }
 
-    ['pgen_root', 'pheno_file', 'weights_dir'].each { name ->
+    ['pgen_root', 'pheno_file'].each { name ->
         if (!params[name]?.toString()?.trim()) error "Missing required parameter --${name}"
     }
     if (!params.outdir?.toString()?.trim()) error '--outdir must not be empty.'
@@ -602,9 +608,26 @@ CloudOS supplies the execution backend and work directory.
     log.info "Cut-offs: ${cutoffs.join(',')} | Chromosomes: ${chromosomes.join(',')} | Complete run: ${complete_run}"
     log.info "Container: ${params.plink2_image} | Results: ${params.outdir}"
 
-    weights_ch = channel.value(cutoffs.collect { cut ->
-        file("${params.weights_dir}/PRS_weights_p${cut}.tsv", checkIfExists: true)
-    })
+    // Weight files: one parameter per cut-off (weights_p5e8, ...) or weights_dir.
+    // Exactly one of the two modes; each file must be named PRS_weights_p<cut>.tsv.
+    def per_file_params = cutoffs.collect { cut -> 'weights_p' + cut.replace('-', '') }
+    def given_files = per_file_params.findAll { name -> params[name]?.toString()?.trim() }
+    def has_dir = params.weights_dir?.toString()?.trim() as boolean
+    if (has_dir && given_files) error "Give either --weights_dir or the per-cut-off files (${per_file_params.join(', ')}), not both."
+    if (!has_dir && given_files.size() != per_file_params.size()) {
+        def missing = per_file_params - given_files
+        error "Missing weight files: --${missing.join(', --')} (or give --weights_dir)."
+    }
+    def weight_files = cutoffs.collect { cut ->
+        def f = has_dir
+            ? file("${params.weights_dir}/PRS_weights_p${cut}.tsv", checkIfExists: true)
+            : file(params['weights_p' + cut.replace('-', '')].toString(), checkIfExists: true)
+        if (f.name != "PRS_weights_p${cut}.tsv")
+            error "Weight file for cut-off ${cut} is named '${f.name}'; expected 'PRS_weights_p${cut}.tsv'."
+        log.info "Weights ${cut}: ${f}"
+        f
+    }
+    weights_ch = channel.value(weight_files)
     pheno_ch = channel.value(file(params.pheno_file, checkIfExists: true))
 
     PREP(weights_ch, pheno_ch, cutoffs, expected_variants, chromosomes)
