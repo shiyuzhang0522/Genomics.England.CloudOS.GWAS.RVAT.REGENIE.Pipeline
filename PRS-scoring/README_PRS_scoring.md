@@ -84,6 +84,15 @@ Weight input modes (2026-12-11): the three per-file parameters with each file in
 
 Not covered locally: the container's plink2 build (alpha7, 2026-08-08) and AWS Batch staging of the chromosome-level files.
 
+## CloudOS runs (GEL CM cohort)
+
+| Date | Analysis ID | Revision | Change | Result |
+|---|---|---|---|---|
+| 2026-12-11 | `6b1c037568bb871b09fed217` | `bf7b896` | defaults (`extract_memory = 8 GB`) | Failed: `EXTRACT (chr2)` plink2 `Out of memory` at `--memory 6963`, exit status 2 (not retried). PREP and 10 EXTRACT tasks had completed |
+| 2026-12-12 | `6b1ca99be010458004e3583d` | `bf7b896` | `extract_memory = 128 GB` | Complete: 24 tasks (PREP, 22 EXTRACT, SCORE), 0 failed, 0 retried; 12 min 15 s |
+
+Output content checks (`qc/run_summary.tsv`, `qc/variant_qc.tsv`) are recorded separately once reviewed.
+
 ## References
 
 - PLINK 2.0: [--score](https://www.cog-genomics.org/plink/2.0/score), [--export / --pmerge-list](https://www.cog-genomics.org/plink/2.0/data), [--freq / --missing](https://www.cog-genomics.org/plink/2.0/basic_stats), [sample ID files](https://www.cog-genomics.org/plink/2.0/filter)
