@@ -6,7 +6,7 @@ In December 2026 the repository was reorganised by track. Use this page to match
 
 **Most scripts are unchanged**, so the SHA-256 recorded by an earlier run still equals that of the current file. The exceptions are: `rvat/01_vep_annotation/main.nf` (default location of the extractor script), `rvat/03_association/coding/main.nf` (header comment only), `prs/main.nf` and `prs/nextflow.config` (`expected_samples` now required; `extract_memory` default raised from 8 GB to 128 GB), `gwas/05_regenie_step2/nextflow.config` (comment only), `gwas/02_ld_pruning/main.nf` (the combine task's file check now follows symbolic links), the two `gwas/03_step1_genotypes/*.sh` scripts (paths can be set from the command line; defaults unchanged), and the three `rvat/02_masks/ccre/0[1-3]_extract_*.sh` scripts (example variants in comments replaced with made-up ones). Later commits may change any file; check the git history. Usage comments inside some scripts still show the old names.
 
-`deploy/prs-scoring` was made before the move and keeps the old layout.
+The PRS run of 2026-12-12 used the old layout, on a branch named `deploy/prs-scoring`. That branch has been replaced by `deploy/prs`; the exact code of the run is kept under the tag [`prs-run-2026-12-12`](https://github.com/shiyuzhang0522/Genomics.England.CloudOS.GWAS.RVAT.REGENIE.Pipeline/tree/prs-run-2026-12-12).
 
 | Old path | New path |
 |---|---|

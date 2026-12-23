@@ -5,7 +5,7 @@
 Nextflow (DSL2) workflow that computes three cutaneous melanoma (CM) polygenic risk scores for every sample of the GEL CM GWAS cohort from AggV3 WGS genotypes, and exports the genotypes of all weighted variants.
 
 - Entry script: `main.nf`; configuration: `nextflow.config`.
-- CloudOS only detects a root-level `main.nf`, so runs use a [deployment branch](../docs/SETUP.md#41-create-a-deployment-branch), where these two files are copied to the repository root. Our runs below used the older branch `deploy/prs-scoring`. The files in this folder are the canonical source.
+- CloudOS only detects a root-level `main.nf`, so runs use a [deployment branch](../docs/SETUP.md#41-create-a-deployment-branch), where these two files are copied to the repository root. The code of our run below is kept under the tag [`prs-run-2026-12-12`](https://github.com/shiyuzhang0522/Genomics.England.CloudOS.GWAS.RVAT.REGENIE.Pipeline/tree/prs-run-2026-12-12). The files in this folder are the canonical source.
 
 ## Model
 

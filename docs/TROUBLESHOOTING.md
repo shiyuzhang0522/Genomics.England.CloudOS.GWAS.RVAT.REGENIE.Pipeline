@@ -44,7 +44,7 @@ Problems we met on GEL CloudOS, and checks for common failures. A finished Nextf
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| `EXTRACT (chr2)` fails with `Error: Out of memory`, exit status 2 | PLINK2 loads the whole chromosome's variant list before extracting; the original default, `extract_memory = 8 GB`, was too small. Exit 2 is not retried automatically | Set `extract_memory = 128 GB`, now the default (the older `deploy/prs-scoring` branch still has 8 GB). Our rerun with it finished all 24 tasks with no failures or retries |
+| `EXTRACT (chr2)` fails with `Error: Out of memory`, exit status 2 | PLINK2 loads the whole chromosome's variant list before extracting; the original default, `extract_memory = 8 GB`, was too small. Exit 2 is not retried automatically | Set `extract_memory = 128 GB`, now the default. Our rerun with it finished all 24 tasks with no failures or retries |
 | `weights_dir` cannot be picked | CloudOS virtual folders are not real storage folders | Use `weights_p5e8`, `weights_p5e7` and `weights_p5e6` |
 | The run stops on a weight-file name | A file was picked under the wrong parameter, e.g. the 5e-7 file for `weights_p5e8` | Each file must be named `PRS_weights_p<cut-off>.tsv` for its own parameter |
 | *"phenotype file needs FID and IID columns"* although they are there | The file is separated by spaces, not tabs | Save it as tab-separated |

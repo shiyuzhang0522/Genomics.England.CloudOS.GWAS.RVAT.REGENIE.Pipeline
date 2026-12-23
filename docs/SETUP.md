@@ -138,7 +138,7 @@ awk -F'\t' 'NR>1 {print $1"\t"$2}' /PATH/GEL_CM_REGENIE.phenotype.tsv > /PATH/GE
 | `Ensembl114_GRCh38_gene_coordinates.tsv` | Coding masks | Ensembl release 114 (columns in [RVAT 2.1](RVAT.md#21-protein-coding)) |
 | `ENCODE4.Epidermal.Melanocyte.cCREs.chr1-22.bed` | cCRE masks | ENCODE4 cCREs, restricted to your cell type (columns in [RVAT 2.2](RVAT.md#22-melanocyte-ccre)) |
 | `Ensembl116.GRCh38.autosomal.ncRNA_pseudogene.gene_union_exons.merged.tsv` | ncRNA masks | Ensembl release 116 (columns in [RVAT 2.3](RVAT.md#23-ncrna--pseudogene-exons)) |
-| `gerp_conservation_scores.homo_sapiens.GRCh38.bw` | cCRE and ncRNA masks | [Ensembl Compara conservation scores](https://ftp.ensembl.org/pub/release-114/compara/conservation_scores/). Files for different species sets have the **same name**: record which one you use |
+| `gerp_conservation_scores.homo_sapiens.GRCh38.bw` | cCRE and ncRNA masks | [Ensembl Compara conservation scores](https://ftp.ensembl.org/pub/release-114/compara/conservation_scores/). **Use the mammals set**, as we did (`91_mammals` in release 114); the amniotes folder has a file with the **same name** but different scores |
 | `jarvis.bw` | cCRE and ncRNA masks | [JARVIS](https://github.com/astrazeneca-cgr-publications/JARVIS) ([Vitsios et al. 2021](https://doi.org/10.1038/s41467-021-21790-4)), GRCh38, as bigWig |
 | `chrN.variant.list` | Association | [gnomAD](https://gnomad.broadinstitute.org/downloads) joint NFE AF > 0.01, with IDs converted to the PVAR format |
 

@@ -86,7 +86,7 @@ List your cut-offs in `cutoffs`, and give one count and one file for each. For a
 
 Labels must look like `5e-8`: whole number, `e-`, whole number. `0.05` and `1.5e-5` are rejected; write `5e-2` and `15e-6`. A score without a P-value threshold still needs such a label.
 
-> **Our run (2026-12-12):** analysis `6b1ca99be010458004e3583d`, revision `bf7b896` (on the older branch `deploy/prs-scoring`), `extract_memory = 128 GB`; 24 tasks completed (PREP, 22 × EXTRACT, SCORE), 0 failed, 0 retried; 12 min 15 s.
+> **Our run (2026-12-12):** analysis `6b1ca99be010458004e3583d`, revision `bf7b896` (tag [`prs-run-2026-12-12`](https://github.com/shiyuzhang0522/Genomics.England.CloudOS.GWAS.RVAT.REGENIE.Pipeline/tree/prs-run-2026-12-12)), `extract_memory = 128 GB`; 24 tasks completed (PREP, 22 × EXTRACT, SCORE), 0 failed, 0 retried; 12 min 15 s.
 >
 > **Our example:** cutaneous melanoma, three COJO weight sets at P < 5e-8 / 5e-7 / 5e-6 (148 / 217 / 440 variants).
 
