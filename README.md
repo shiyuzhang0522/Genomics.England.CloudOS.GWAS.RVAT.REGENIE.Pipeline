@@ -36,6 +36,18 @@ Read each row from left to right. The one link between tracks is the **LOCO file
 4. **Check** each step's outputs before starting the next; every step in the guides ends with what to check.
 5. **If something fails:** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
+## Agent skill
+
+Using Claude? This repository includes a skill, [`gel-cloudos-guide`](.claude/skills/gel-cloudos-guide/SKILL.md), that teaches it to guide you: choose a track, prepare the inputs, launch each step, check the outputs and avoid the common mistakes.
+
+1. Clone your fork **outside** the GEL environment and open the folder in [Claude Code](https://claude.com/claude-code). The skill is found automatically.
+2. Ask in your own words, for example: *"Help me run a GWAS on GEL CloudOS. What do I need first?"* Or type `/gel-cloudos-guide`.
+
+With another AI agent, ask it to read `.claude/skills/gel-cloudos-guide/SKILL.md` first.
+
+> [!WARNING]
+> **Never give an AI agent participant-level data**, sample IDs, or anything copied out of the GEL environment. The agent only needs this repository's code and guides. Check Genomics England's current rules before using any AI tool in your project.
+
 ## Repository map
 
 ```text
@@ -52,6 +64,7 @@ rvat/                       Track B
 prs/                        Track C
 containers/                 Dockerfiles: plink2, regenie, vep_extractor
 tools/                      make_deploy_branch.sh
+.claude/skills/             agent skill: gel-cloudos-guide
 docs/                       guides, setup, troubleshooting, old file names
 ```
 
@@ -67,13 +80,13 @@ The worked example is **cutaneous melanoma (`CM`, binary trait)**. Treat the scr
 |---|---|---|
 | Another **binary** trait, same 23 covariates | **No code edits:** keep the phenotype column header `CM` and code it 0/1/NA. Outputs will still be labelled `CM`, so record the real trait | Set your own cut-offs and counts: [PRS guide](docs/PRS.md#other-cut-offs-or-a-single-weight-file) |
 | Other covariates | Edit `--catCovarList` in every REGENIE `main.nf`, and the 25-column header check in `rvat/03_association/*/main.nf` | Not used |
-| A **quantitative** trait | Not supported as written: `--bt`, the Firth options and the RVAT 0/1/NA check are fixed. Edit these in Steps 1 and 2 and RVAT, and rerun Step 1 | Works; interpret the weights on their own scale |
+| A **quantitative** trait | Not supported as written: `--bt`, the Firth options and the RVAT 0/1/NA check are fixed. In Steps 1 and 2 and RVAT, replace `--bt` with REGENIE's `--qt`, and remove the Firth options and `--pThresh`; relax the RVAT check; then rerun Step 1. Untested here | Works; interpret the weights on their own scale |
 | Another tissue's regulatory elements | The cCRE class is **melanocyte-specific**. Supply your own BED in the [same format](docs/RVAT.md#22-melanocyte-ccre); outputs keep the `Melanocyte` label | Not used |
 
 To find every line to edit:
 
 ```bash
-grep -nE -- '--phenoCol|CM GEL|_CM[.]|--bt|--firth|--approx|--pThresh|--catCovarList|NF!=' gwas/0[45]*/main.nf rvat/03_association/*/main.nf
+grep -nE -- '--phenoCol|CM GEL|_CM[.]|--bt|--firth|--approx|--pThresh|--catCovarList|NF!=' gwas/0[45]*/main.nf gwas/05*/interactive/*.sh rvat/03_association/*/main.nf
 ```
 
 **Also keep in mind**
