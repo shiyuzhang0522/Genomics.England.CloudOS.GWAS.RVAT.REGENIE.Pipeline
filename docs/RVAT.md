@@ -1,133 +1,197 @@
-# Track B: Rare-variant association tests (RVAT) on GEL CloudOS
+# Track B: rare-variant association tests (RVAT)
 
-[← Back to the main README](../README.md)
+[← Back to the main README](../README.md) · Before you start: [Setup](SETUP.md)
 
-This guide builds rare-variant masks and runs REGENIE gene/region-based tests (burden, SKAT-O, ACAT) for three classes of regions. It needs the Step 1 LOCO file from [Track A](GWAS.md).
+**Starting here?** Stage 3 needs the LOCO file from [GWAS Step 4](GWAS.md#step-4-regenie-step-1), so run GWAS steps 1–4 first. Stages 1 and 2 can run in the meantime.
 
-```mermaid
-flowchart LR
-  V[VEP annotation<br/>per subshard] --> M[Merge by chromosome]
-  M --> PC[Protein-coding masks]
-  M --> CC[Melanocyte cCRE masks]
-  M --> NC[ncRNA / pseudogene masks]
-  PC --> T[REGENIE Step 2<br/>set-based tests]
-  CC --> T
-  NC --> T
-  L[Step 1 LOCO] --> T
-```
+Rare variants are usually too rare to test one at a time. This track groups them by gene or region and tests each group, with REGENIE burden, SKAT-O and ACAT tests, for three classes of region.
 
-| Branch | Mask builder | Association entry script | Masks |
+**A mask** is the rule that says which variants in a gene or region are tested together, for example "high-confidence loss-of-function variants only".
+
+<p align="center">
+  <img src="figures/rvat.svg" width="100%" alt="RVAT in three stages. 01: extract VEP annotations per shard, then merge them by chromosome. 02: build masks for one region class: protein-coding genes, melanocyte cCREs, or ncRNA and pseudogene exons. 03: set-based tests (burden, ACAT, SKAT-O) at three allele-frequency limits, using the LOCO predictions from GWAS step 04.">
+</p>
+
+| Stage | Folder | Runs as | Main output |
 |---|---|---|---|
-| Protein-coding | `WGS-RV-pipeline/RV-protein-coding/Extract.VEP.Annotations/scripts/02_build_GEL_regenie_rare_coding_masks_chr16fix.py` | `WGS-RV-pipeline/RV-protein-coding/RV-protein-coding.main.nf` | `pLoF_only`, `pLoF_Dmis`, `Missense`, `Synonymous` |
-| Melanocyte cCRE | `WGS-RV-pipeline/RV-cCRE/masks/` | `WGS-RV-pipeline/RV-cCRE/RV-cCRE.main.nf` | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` |
-| ncRNA / pseudogene exons | `WGS-RV-pipeline/RV-ncRNA/masks/` | `WGS-RV-pipeline/RV-ncRNA/main.nf` | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` |
+| [1. VEP annotation](#stage-1-vep-annotation) | [`rvat/01_vep_annotation/`](../rvat/01_vep_annotation/) | Nextflow, then interactive | `GEL.VEP.chrN.tsv` |
+| [2. Masks](#stage-2-masks) | [`rvat/02_masks/`](../rvat/02_masks/) | Interactive | Annotation, set-list and mask files |
+| [3. Association](#stage-3-association) | [`rvat/03_association/`](../rvat/03_association/) | Nextflow | `*_CM.regenie` per chromosome, mask and AAF |
 
-**Recommended order:** build masks → run a one-task **pilot** (chr21, one mask, one AAF) → inspect → full run.
+**Choose your region class.** The rest of the guide follows this table:
 
-## Part 1. Annotation and masks
+| Region class | Mask folder | Association folder | Masks |
+|---|---|---|---|
+| Protein-coding genes | `rvat/02_masks/coding/` | `rvat/03_association/coding/` | `pLoF_only`, `pLoF_Dmis`, `Missense`, `Synonymous` |
+| Melanocyte cCREs (candidate cis-regulatory elements) | `rvat/02_masks/ccre/` | `rvat/03_association/ccre/` | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` |
+| ncRNA / pseudogene exons | `rvat/02_masks/ncrna/` | `rvat/03_association/ncrna/` | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` |
 
-These preparation steps run separately from association. You may start with already validated masks in the required layouts. CADD-based cCRE/ncRNA preparation uses the chromosome-level VEP tables, so VEP extraction is shared preparation when those tables are not already available.
+Already have validated masks in the [required layout](#24-mask-files-and-where-to-point-mask_dir)? Go straight to [Stage 3](#stage-3-association).
 
-### 1.1 Extract VEP annotations and merge by chromosome
+---
 
-Use the VEP workflow/config pair in the repository map. Supply a CSV `manifest` with these exact column names:
+## Stage 1. VEP annotation
+
+**Purpose.** Extract the VEP annotations from the GEL functional-annotation VCFs into plain tables. All three region classes use them, so this is done once.
+
+### 1.1 Extract, one task per subshard
+
+**Input:** a CSV `manifest` with exactly these columns. The row is an illustration, not a real GEL shard:
 
 ```csv
 chr,start,end,region,shard,subshard,func_anno_vcf,func_anno_vcf_index
-21,10000001,11000000,chr21_10000001_11000000,1,1,/PATH/subshard.vcf.gz,/PATH/subshard.vcf.gz.tbi
+21,10000001,11000000,chr21:10000001-11000000,1,1,/PATH/subshard.vcf.gz,/PATH/subshard.vcf.gz.tbi
 ```
 
-The row is a schema illustration, not a real GEL shard. Use the actual GEL manifest, including its region naming and complete shard coverage; downstream merging relies on the extracted filenames. VCFs must contain the expected VEP CSQ annotations.
+Use the actual GEL manifest, with its own region names and every shard: the merge step reads the shard and region from the file names, and accepts only regions written `chrN:START-END`. The VCFs must contain the VEP CSQ annotations.
+
+**Run** `rvat/01_vep_annotation` ([how to launch](SETUP.md#4-launch-a-workflow-on-cloudos)):
 
 ```text
 --manifest /PATH/functional_annotation_shards.csv
 --outdir /PATH/run01/VEP_extraction
 ```
 
-`manifest` is required; `outdir` defaults to `results`. One task per subshard requests 4 CPUs, 8 GB, and 48 hours. The summary task requests 1 CPU, 2 GB, and 1 hour. Outputs are:
+`outdir` defaults to `results`. Each subshard task uses 4 CPUs, 8 GB and 48 hours; the summary task uses 1 CPU, 2 GB and 1 hour. The extractor script is found automatically; set `--extract_script` only to use a different one.
+
+**Outputs**
 
 ```text
 <outdir>/VEP_annotation/GEL.VEP.shard<shard>.subshard<subshard>.<region>.tsv
 <outdir>/VEP_annotation/VEP_annotation_summary.tsv
 ```
 
-The workflow stages `extract_v8.py` using a default path relative to `projectDir` that includes the full repository subdirectory. Preserve that tree when deploying the entrypoint at root. If running the entrypoint directly from its nested directory, explicitly set `--extract_script` to the accessible `extract_v8.py` file; otherwise the default may resolve to a duplicated, nonexistent subdirectory.
+### 1.2 Merge by chromosome
 
-Mount the extraction output and run the chromosome merger in an interactive session:
+**Run** in an [interactive session](SETUP.md#5-run-an-interactive-step) with the extraction output mounted:
 
 ```bash
-bash WGS-RV-pipeline/RV-protein-coding/Extract.VEP.Annotations/scripts/merge_VEP_subshards_by_chromosome.sh
+bash rvat/01_vep_annotation/merge_vep_by_chromosome.sh
 ```
 
-Its fixed input is `/home/vscode/session_data/filesystems/VEP_annotation`, and its output is `/home/vscode/session_data/chromosome_level_VEP`. It creates `GEL.VEP.chrN.tsv`, `chromosome_level_VEP.merge_summary.tsv`, and logs. It expects all 22 chromosomes, checks shard/header consistency, and refuses to overwrite existing chromosome outputs. `MAX_PARALLEL` is an environment override (default 4); input/output directory variables are fixed in the script. Inspect logs and summary before using the merged tables.
+| | Fixed path |
+|---|---|
+| Reads | `/home/vscode/session_data/filesystems/VEP_annotation` |
+| Writes | `/home/vscode/session_data/chromosome_level_VEP` |
 
-### 1.2 Protein-coding masks
+It expects all 22 chromosomes, checks shards and headers, and refuses to overwrite existing files. Four chromosomes run at a time; set `MAX_PARALLEL` to change this.
 
-Supply chromosome-level VEP TSVs and the Ensembl 114 GRCh38 gene-coordinate TSV used by this example. The coordinate file requires `ensembl_gene_id`, `hgnc_symbol`, `chromosome_name`, `start_position`, and `end_position`.
+**Outputs:** `GEL.VEP.chrN.tsv`, `chromosome_level_VEP.merge_summary.tsv` and logs.
 
-Use the `chr16fix` builder for this repository's documented analysis:
+**Check before Stage 2:** 22 tables, and no errors in the logs or merge summary.
+
+**Then move the tables.** The cCRE and ncRNA CADD scripts read them from `/home/vscode/session_data/filesystems/chromosome_level_VEP`, not from where the merge wrote them: save the folder to storage and mount it there.
+
+---
+
+## Stage 2. Masks
+
+Follow the section for your region class, for every chromosome you will test. The examples use chromosome 21. For all chromosomes, run several at once, as many as your session's CPUs and memory allow. For example, four at a time:
 
 ```bash
-python WGS-RV-pipeline/RV-protein-coding/Extract.VEP.Annotations/scripts/02_build_GEL_regenie_rare_coding_masks_chr16fix.py \
+mkdir -p logs && seq 1 22 | xargs -P 4 -I{} sh -c 'bash rvat/02_masks/ccre/01_extract_gerp.sh {} > logs/gerp.chr{}.log 2>&1 || echo "chr{} FAILED"'
+```
+
+Finish one script for all chromosomes, check that 22 outputs exist, then start the next. None of the builders applies the association AAF thresholds; that happens in Stage 3.
+
+### 2.1 Protein-coding
+
+**Inputs**
+- `GEL.VEP.chrN.tsv` from Stage 1.
+- The Ensembl 114 GRCh38 gene-coordinate TSV, with columns `ensembl_gene_id`, `hgnc_symbol`, `chromosome_name`, `start_position`, `end_position`.
+
+**Run**
+
+```bash
+python rvat/02_masks/coding/build_masks.py \
   --chrom 21 \
   --vep /PATH/chromosome_level_VEP/GEL.VEP.chr21.tsv \
   --gene-coordinates /PATH/Ensembl114_GRCh38_gene_coordinates.tsv \
   --outdir /PATH/Rare-Coding-Masks
 ```
 
-Repeat for chromosomes 1–22, updating `--chrom` and `--vep`. Optional `--chunksize` defaults to 1,000,000; retained rows are still accumulated, so chunking does not cap total memory. The original builder remains available, but the `chr16fix` variant additionally excludes **ENSG00000310590 on chromosome 16**, because that gene is absent from the shared coordinate reference. This is an analysis-specific exclusion, not a general requirement for all studies.
+`--chunksize` (default 1,000,000) controls reading only: retained rows still accumulate, so it does not cap total memory.
 
-The builder selects protein-coding transcript rows using MANE_SELECT or the documented row-specific CANONICAL fallback and creates:
+**Masks** (they can overlap)
 
 | Mask | Definition in this example |
-| --- | --- |
-| `pLoF_only` | High-confidence LOFTEE (`LoF=HC`) class |
-| `pLoF_Dmis` | pLoF plus damaging class: eligible missense consequences with REVEL >=0.773 or CADD_PHRED >=28.1, or SpliceAI DSmax >=0.20, or `LoF=LC` |
-| `Missense` | Broad retained missense/protein-altering consequences |
-| `Synonymous` | Synonymous final hierarchical annotation class |
+|---|---|
+| `pLoF_only` | High-confidence LOFTEE loss-of-function (`LoF=HC`) |
+| `pLoF_Dmis` | pLoF plus the damaging class: eligible missense consequences with REVEL >= 0.773 or CADD_PHRED >= 28.1, or SpliceAI DSmax >= 0.20, or `LoF=LC` |
+| `Missense` | Broad retained missense / protein-altering consequences |
+| `Synonymous` | Final hierarchical annotation class is synonymous |
 
-Masks can overlap. The builder preserves original variant IDs and applies no cohort AF, gnomAD AF, or VCF FILTER restriction. Consult its source for transcript and annotation-priority rules. Outputs include an audit Parquet, summary TSV, and these three files per mask, directly under `--outdir`:
+Transcripts are protein-coding, chosen by MANE_SELECT or the documented row-specific CANONICAL fallback; see the script for the full transcript and annotation-priority rules. Variant IDs are unchanged, and no cohort AF, gnomAD AF or VCF FILTER restriction is applied here.
 
-```text
-chr21.pLoF_only.annotation.txt
-chr21.pLoF_only.setlist.txt
-chr21.pLoF_only.maskdef.txt
-```
+> **Chromosome 16:** the builder excludes `ENSG00000310590`, which is missing from the shared coordinate reference. This is specific to our analysis, not a general requirement. **Any other gene missing from your coordinate table stops the builder** and is listed in `chrN.missing_gene_coordinates.tsv.gz`: use a table that matches the VEP annotation's Ensembl release.
 
-### 1.3 Melanocyte cCRE scores and masks
+**Outputs** in `--outdir`: an audit Parquet, a summary TSV, and three files per mask, for example `chr21.pLoF_only.{annotation,setlist,maskdef}.txt`.
 
-Required references are `ENCODE4.Epidermal.Melanocyte.cCREs.chr1-22.bed`, the GRCh38 GERP bigWig, `jarvis.bw`, chromosome PVARs, and `GEL.VEP.chrN.tsv`. Arrange the mounted inputs according to each script's path block before running. Commands from repository root for chromosome 21 are:
+### 2.2 Melanocyte cCRE
 
-```bash
-bash WGS-RV-pipeline/RV-cCRE/masks/01_retrieve_melanocyte_cCRE_variant_GERP.GEL.sh 21
-bash WGS-RV-pipeline/RV-cCRE/masks/02_retrieve_melanocyte_cCRE_variant_CADD.GEL.sh 21
-bash WGS-RV-pipeline/RV-cCRE/masks/03_retrieve_melanocyte_cCRE_variant_JARVIS.GEL.sh 21
-```
+**Inputs:** `ENCODE4.Epidermal.Melanocyte.cCREs.chr1-22.bed`, the GRCh38 GERP bigWig, `jarvis.bw`, the chromosome PVARs and `GEL.VEP.chrN.tsv`. Place them as in each script's path block.
 
-The extractors write under `/home/vscode/session_data/{GERP,CADD,JARVIS}_raw/Melanocyte.cCRE.{GERP,CADD,JARVIS}.scores`, respectively. The R builder expects those directory trees **under `/home/vscode/session_data/filesystems/`**. Persist/remount the score outputs at those expected input paths, or adapt the fixed paths in a separate working copy. Then run:
+The BED has six tab-separated columns: chromosome (`chr1`), start, end (0-based, half-open), cCRE ID, `agnostic_class`, `DNase_Z`.
+
+**Step A. Score every variant in a cCRE**
 
 ```bash
-Rscript WGS-RV-pipeline/RV-cCRE/masks/04_build_REGENIE_cCRE_masks.GEL.R --chr 21
+bash rvat/02_masks/ccre/01_extract_gerp.sh 21
 ```
 
-This builder exposes `--chr` only and writes `/home/vscode/session_data/REGENIE_cCRE_masks/chr21/<MASK>/`. Repeat extraction and construction for each chromosome needed by association. Check that all three score tables represent the same variant–cCRE pairs, including missing-score rows.
-
-### 1.4 ncRNA/pseudogene exonic scores and masks
-
-Use `Ensembl116.GRCh38.autosomal.ncRNA_pseudogene.gene_union_exons.merged.tsv`, chromosome PVARs, chromosome VEP tables, and the GERP/JARVIS bigWigs. Preserve the exon-table schema and coordinate conventions expected by the extractors; this reference is distinct from the Ensembl 114 coding-gene table.
-
 ```bash
-bash WGS-RV-pipeline/RV-ncRNA/masks/01_retrieve_ncRNA_pseudogene_exonic_variant_GERP.GEL.sh 21
-bash WGS-RV-pipeline/RV-ncRNA/masks/02_retrieve_ncRNA_pseudogene_exonic_variant_CADD.GEL.sh 21
-bash WGS-RV-pipeline/RV-ncRNA/03_retrieve_ncRNA_pseudogene_exonic_variant_JARVIS.GEL.sh 21
+bash rvat/02_masks/ccre/02_extract_cadd.sh 21
 ```
 
-Default outputs are `/home/vscode/session_data/GERP_ncRNA`, `CADD_ncRNA`, and `JARVIS_ncRNA`, with filenames `chrN.ncRNA_pseudogene.exonic_variants.<SCORE>.tsv`. The JARVIS script supports environment overrides `PVAR`, `NCRNA_EXONS`, `JARVIS_BW`, and `OUT_DIR`; do not assume the other extractors expose those overrides.
+```bash
+bash rvat/02_masks/ccre/03_extract_jarvis.sh 21
+```
 
-Unlike the cCRE builder, the ncRNA builder accepts explicit input/output roots. For freshly produced scores in the current session:
+**Step B. Move the scores to where the builder reads them**
+
+| | Path |
+|---|---|
+| Extractors write | `/home/vscode/session_data/{GERP,CADD,JARVIS}_raw/Melanocyte.cCRE.{GERP,CADD,JARVIS}.scores` |
+| Builder reads | The same folder trees, under `/home/vscode/session_data/filesystems/` |
+
+Save the scores and remount them there, or edit the paths in your own copy.
+
+**Step C. Build the masks**
 
 ```bash
-Rscript WGS-RV-pipeline/RV-ncRNA/masks/05_build_REGENIE_ncRNA_pseudogene_exonic_masks.GEL.R \
+Rscript rvat/02_masks/ccre/04_build_masks.R --chr 21
+```
+
+`--chr` is its only option. **Output:** `/home/vscode/session_data/REGENIE_cCRE_masks/chr21/<MASK>/`.
+
+**Check:** the three score tables contain the same variant–cCRE pairs, including rows with a missing score.
+
+### 2.3 ncRNA / pseudogene exons
+
+**Inputs:** `Ensembl116.GRCh38.autosomal.ncRNA_pseudogene.gene_union_exons.merged.tsv`, the chromosome PVARs, the VEP tables, and the GERP and JARVIS bigWigs. This is a different reference from the Ensembl 114 coding-gene table.
+
+The exon table has seven tab-separated columns: `ensembl_gene_id`, `external_gene_name`, `gene_biotype`, `chromosome_name` (`1`, not `chr1`), `exon_start`, `exon_end` (1-based, inclusive), `strand`. Overlapping exons of a gene are merged across its transcripts.
+
+**Step A. Score every variant in an exon**
+
+```bash
+bash rvat/02_masks/ncrna/01_extract_gerp.sh 21
+```
+
+```bash
+bash rvat/02_masks/ncrna/02_extract_cadd.sh 21
+```
+
+```bash
+bash rvat/02_masks/ncrna/03_extract_jarvis.sh 21
+```
+
+These write `chrN.ncRNA_pseudogene.exonic_variants.<SCORE>.tsv` to `/home/vscode/session_data/GERP_ncRNA`, `CADD_ncRNA` and `JARVIS_ncRNA`. Only the JARVIS script accepts path overrides, through `PVAR`, `NCRNA_EXONS`, `JARVIS_BW` and `OUT_DIR`.
+
+**Step B. Build the masks.** Unlike the cCRE builder, this one accepts paths:
+
+```bash
+Rscript rvat/02_masks/ncrna/04_build_masks.R \
   --chr 21 \
   --input-root /home/vscode/session_data \
   --exon-file /PATH/Ensembl116.GRCh38.autosomal.ncRNA_pseudogene.gene_union_exons.merged.tsv \
@@ -135,68 +199,58 @@ Rscript WGS-RV-pipeline/RV-ncRNA/masks/05_build_REGENIE_ncRNA_pseudogene_exonic_
   --threads 2
 ```
 
-`--input-root` must directly contain `CADD_ncRNA/`, `GERP_ncRNA/`, and `JARVIS_ncRNA/`. Its default is `/home/vscode/session_data/filesystems`; `--out-root` defaults to `/home/vscode/session_data/REGENIE_ncRNA_masks`. The builder requires concordant variant–gene pairs and consistent metadata across score tables, rejects empty masks, and preserves existing chromosome outputs by failing if they already exist. Use a new output root for reruns.
+`--input-root` must directly contain `CADD_ncRNA/`, `GERP_ncRNA/` and `JARVIS_ncRNA/`. Defaults: `--input-root /home/vscode/session_data/filesystems`, `--out-root /home/vscode/session_data/REGENIE_ncRNA_masks`.
 
-Both cCRE and ncRNA builders create `CADD` (PHRED >=20), `GERP` (>=2), `JARVIS` (>=0.99), `FUNC_ALL` (union of those score masks), and `ALL` (all eligible pairs irrespective of scores). Missing scores do not qualify for their score-specific masks. Mask construction does not apply the association AAF thresholds.
+The builder stops if the score tables disagree on variant–gene pairs or metadata, if a mask is empty, or if output for that chromosome exists. Use a new `--out-root` to rerun.
 
-### 1.5 Mask formats and directory handoff
+**Masks for cCRE and ncRNA**
 
-Files are headerless and whitespace-delimited. Synthetic ncRNA example for mask `CADD`:
+| Mask | Variants included |
+|---|---|
+| `CADD` | CADD PHRED >= 20 |
+| `GERP` | GERP >= 2 |
+| `JARVIS` | JARVIS >= 0.99 |
+| `FUNC_ALL` | In any of the three masks above |
+| `ALL` | All eligible variants, whatever the score |
+
+A variant with a missing score does not enter that score's mask.
+
+### 2.4 Mask files and where to point `mask_dir`
+
+All files are whitespace-delimited, without a header. Example with **made-up data** (ncRNA, mask `CADD`); the `#` lines are explanations, **not** part of the files:
 
 ```text
-# annotation.txt: variant_ID set_ID annotation_label
+# annotation: variant_ID  set_ID  annotation_label
 chr21:10000001:A:G ENSG00000999999 CADD
 
-# setlist.txt: set_ID chromosome position comma_separated_variant_IDs
+# set list: set_ID  chromosome  position  comma_separated_variant_IDs
 ENSG00000999999 21 10000001 chr21:10000001:A:G
 
-# mask definition: mask_name annotation_label
+# mask definition: mask_name  annotation_label
 CADD CADD
 ```
 
-The explanatory `#` lines above are **not** part of the files. cCRE masks use cCRE identifiers instead of gene IDs; coding files use their coding-mask label. These runners expect each selected mask definition to contain one row with matching mask/annotation labels. Retain the builders' set coordinates and variant-to-set mappings.
+cCRE files use cCRE identifiers as the set ID; coding files use their mask name as the label. Each mask definition must have one row with matching mask and label. Do not change the builders' set coordinates or variant-to-set assignments.
 
-| Association branch | Set `mask_dir` to | Expected paths below it |
-| --- | --- | --- |
-| Coding | The coding builder's output directory | `chrN.MASK.annotation.txt`, `chrN.MASK.setlist.txt`, `chrN.MASK.maskdef.txt` |
+| Region class | Set `mask_dir` to | Files expected below it |
+|---|---|---|
+| Coding | the builder's `--outdir` | `chrN.MASK.annotation.txt`, `chrN.MASK.setlist.txt`, `chrN.MASK.maskdef.txt` |
 | cCRE | `REGENIE_cCRE_masks` | `chrN/MASK/chrN.MASK.annotation.txt`, `chrN/MASK/chrN.MASK.setlist.txt`, `chrN/MASK/MASK.mask.def` |
-| ncRNA | **`REGENIE_ncRNA_masks/REGENIE_inputs`** | Same nested filenames as cCRE |
+| ncRNA | **`REGENIE_ncRNA_masks/REGENIE_inputs`** | same as cCRE |
 
-Persist these outputs to a CloudOS-accessible location before submitting association. In particular, pointing ncRNA `mask_dir` one level above `REGENIE_inputs` will fail.
+For ncRNA, pointing `mask_dir` one level above `REGENIE_inputs` will fail.
 
-## Part 2. Association testing
+**Check before Stage 3:** the masks for every chromosome you will test are saved in CloudOS storage.
 
-### 2.1 Required parameters and scientific settings
+---
 
-All three rare workflows require seven input locations:
+## Stage 3. Association
 
-| Parameter | Meaning |
-| --- | --- |
-| `pgen_root` | Original AggV3 chromosome PGEN root |
-| `variant_list_dir` | PASS-or-LowMLSQ lists; no common-variant filter |
-| `gnomad_exclude_dir` | `chrN.variant.list` files, including empty files when appropriate |
-| `pheno_file` | `FID IID CM` phenotype |
-| `covar_file` | FID/IID plus the 23 agreed covariates |
-| `step1_loco` | Actual Step 1 LOCO file |
-| `mask_dir` | Branch-specific root from the table above |
+**Purpose.** Test every gene or region. Each task covers one chromosome, one mask and one AAF (alternative allele frequency) threshold.
 
-| Optional parameter | Default/allowed values |
-| --- | --- |
-| `chromosomes` | `1-22`; accepts ranges or comma-separated autosomes, without duplicates/overlaps |
-| `masks` | Coding: `pLoF_only,pLoF_Dmis,Missense,Synonymous`; cCRE/ncRNA: `CADD,GERP,JARVIS,FUNC_ALL,ALL` |
-| `aaf_thresholds` | `0.01,0.001,0.0001`; select any unique subset |
-| `task_cpus`, `task_memory`, `task_time` | `16`, `40 GB`, `7d` per task |
-| `regenie_image` | `ghcr.io/shiyuzhang0522/regenie:4.1.2` |
-| `outdir` | Coding: `Rare-Coding/Results`; cCRE: `Rare-cCRE/Results`; ncRNA: `Rare-ncRNA/Results` |
-| `help` | `false`; `--help` prints a usage summary |
+### 3.1 Run a one-task pilot first
 
-Each task analyses one whole chromosome, one mask, and one AAF threshold. AAF values are proportions: 0.01=1%, 0.001=0.1%, and 0.0001=0.01%. The scripts set both `--aaf-bins` and `--vc-maxAAF` to that task's threshold and use `--vc-tests skato,acato-full --vc-MACthr 10`. Other fixed settings are `--bt --firth --firth-se --approx --pThresh 0.05 --bsize 400 --write-mask-snplist --check-burden-files`.
-
-`--minMAC` and `--build-mask` are left at REGENIE defaults, and standard singleton-mask behaviour is retained. GWAS's explicit `--minMAC 20` and `--pThresh 0.01` are not the rare-analysis settings. Refer to the [REGENIE options documentation](https://rgcgithub.github.io/regenie/options/) when interpreting these tests.
-
-### 2.2 Pilot, inspect, then expand
-
-For a **coding pilot**, select the coding workflow/config and supply:
+**Run** the association folder for your region class. Six inputs are the same for all three:
 
 ```text
 --pgen_root /PATH/chrom-msvcf
@@ -205,38 +259,66 @@ For a **coding pilot**, select the coding workflow/config and supply:
 --pheno_file /PATH/GEL_CM_REGENIE.phenotype.tsv
 --covar_file /PATH/GEL_CM_REGENIE.covariates.tsv
 --step1_loco /PATH/GEL_CM_REGENIE_step1_1.loco
---mask_dir /PATH/Rare-Coding-Masks
---chromosomes 21
---masks pLoF_only
---aaf_thresholds 0.01
---outdir /PATH/run01/pilot_coding
 ```
 
-For a **cCRE pilot**, select the cCRE workflow/config, retain the same six non-mask input parameters, and use:
+Then add:
+
+| Parameter | Coding | cCRE | ncRNA |
+|---|---|---|---|
+| `mask_dir` | `/PATH/Rare-Coding-Masks` | `/PATH/REGENIE_cCRE_masks` | `/PATH/REGENIE_ncRNA_masks/REGENIE_inputs` |
+| `chromosomes` | `21` | `21` | `21` |
+| `masks` | `pLoF_only` | `CADD` | `CADD` |
+| `aaf_thresholds` | `0.01` | `0.01` | `0.01` |
+| `outdir` | `/PATH/run01/pilot_coding` | `/PATH/run01/pilot_cCRE` | `/PATH/run01/pilot_ncRNA` |
+
+**Check the pilot**
+- The result file is not empty, and the log shows the expected samples and cases.
+- In `.qc.tsv`, look at `missing_log10p` for each test, not only the row counts.
+- Review the variants actually used in the masks, convergence messages, and unexpectedly small or empty sets.
+
+### 3.2 Full run
+
+Start a **new** run with a new `outdir` and:
 
 ```text
---mask_dir /PATH/REGENIE_cCRE_masks
---chromosomes 21
---masks CADD
---aaf_thresholds 0.01
---outdir /PATH/run01/pilot_cCRE
+--chromosomes 1-22
+--aaf_thresholds 0.01,0.001,0.0001
 ```
 
-For an **ncRNA pilot**, select `WGS-RV-pipeline/RV-ncRNA/main.nf` and its companion `WGS-RV-pipeline/RV-ncRNA/nextflow.config`, retain those six inputs, and use:
+Leave `masks` out to run them all. This gives **264 tasks** for coding (22 × 4 × 3) and **330 tasks** each for cCRE and ncRNA (22 × 5 × 3). The workflow does not limit how many run at once; CloudOS / AWS Batch decides. Check your capacity first.
 
-```text
---mask_dir /PATH/REGENIE_ncRNA_masks/REGENIE_inputs
---chromosomes 21
---masks CADD
---aaf_thresholds 0.01
---outdir /PATH/run01/pilot_ncRNA
-```
+### 3.3 All parameters
 
-Each pilot creates one association task and requires nonempty mask inputs for that selection. After reviewing outputs, start a separate full run with `chromosomes=1-22`, all branch-specific masks, `aaf_thresholds=0.01,0.001,0.0001`, and a new output directory. This gives **264 coding tasks** or **330 tasks for each of cCRE and ncRNA**. There is no workflow-level concurrency cap; CloudOS/AWS Batch scheduling controls how many run together. Check capacity before expanding.
+| Parameter | Default | Meaning |
+|---|---|---|
+| `pgen_root` | required | Original AggV3 genotypes |
+| `variant_list_dir` | required | PASS-or-LowMLSQ lists, with no common-variant filter |
+| `gnomad_exclude_dir` | required | `chrN.variant.list` files; may be empty, must exist |
+| `pheno_file`, `covar_file` | required | See [input formats](SETUP.md#2-input-files-and-formats) |
+| `step1_loco` | required | LOCO file from [GWAS Step 4](GWAS.md#step-4-regenie-step-1) |
+| `mask_dir` | required | See [2.4](#24-mask-files-and-where-to-point-mask_dir) |
+| `chromosomes` | `1-22` | Ranges or comma-separated autosomes, without repeats or overlaps |
+| `masks` | all for the region class | Comma-separated subset |
+| `aaf_thresholds` | `0.01,0.001,0.0001` | Any unique subset; proportions, so `0.01` = 1% |
+| `task_cpus`, `task_memory`, `task_time` | `16`, `40 GB`, `7d` | Per task |
+| `regenie_image` | `ghcr.io/shiyuzhang0522/regenie:4.1.2` | Container |
+| `outdir` | `Rare-Coding/Results`, `Rare-cCRE/Results` or `Rare-ncRNA/Results` | Output folder |
+| `help` | `false` | `--help` prints a usage summary |
 
-### 2.3 Published rare-analysis outputs
+### 3.4 Scientific settings (fixed in `main.nf`)
 
-All branches publish to `<outdir>/<MASK>/AAF_<AAF>/`. Example prefixes are:
+| Setting | Options |
+|---|---|
+| AAF threshold of the task | `--aaf-bins` and `--vc-maxAAF`, both set to it |
+| Gene-based tests | `--vc-tests skato,acato-full --vc-MACthr 10` |
+| Binary trait with Firth correction | `--bt --firth --firth-se --approx --pThresh 0.05` |
+| Computation and records | `--bsize 400 --write-mask-snplist --check-burden-files` |
+
+`--minMAC`, `--build-mask` and the singleton-mask behaviour stay at REGENIE defaults. In v4.1.2 these are `--minMAC 5`, which for these tests applies to the mask as a whole, and `--build-mask max`: a person's burden genotype is their highest alternative-allele count at any variant in the mask ([source](https://github.com/rgcgithub/regenie/blob/v4.1.2/src/Regenie.hpp#L311)). The GWAS settings (`--minMAC 20`, `--pThresh 0.01`) do not apply here. See the [REGENIE options](https://rgcgithub.github.io/regenie/options/) to interpret the tests.
+
+### 3.5 Outputs
+
+Results are in `<outdir>/<MASK>/AAF_<AAF>/`, named by a prefix:
 
 ```text
 Coding: chr21.pLoF_only.AAF_0.01
@@ -244,6 +326,18 @@ cCRE:   chr21.Melanocyte_cCRE.CADD.AAF_0.01
 ncRNA:  chr21.ncRNA_pseudogene_exonic.CADD.AAF_0.01
 ```
 
-For each prefix, that directory contains `<prefix>_CM.regenie` and `<prefix>_masks.snplist`, both **uncompressed**. Its `logs/` subdirectory holds the REGENIE `.log`, `.console.log`, resolved `.command.sh`, local `.pred.list`, `.qc.tsv`, and optional `_masks_report.txt`. A burden report may be absent when REGENIE has nothing to report.
+| File | Content |
+|---|---|
+| `<prefix>_CM.regenie` | Association results (not compressed) |
+| `<prefix>_masks.snplist` | Variants used in each mask (not compressed) |
+| `logs/<prefix>.qc.tsv` | Result rows, genes or cCREs, and missing `LOG10P`, by test |
+| `logs/<prefix>.log`, `.console.log`, `.command.sh`, `.pred.list` | REGENIE log, console output, exact command, prediction list |
+| `logs/<prefix>_masks_report.txt` | Burden-file report; absent if REGENIE has nothing to report |
 
-`<outdir>/pipeline_info/` contains timestamped Nextflow trace TSV, report HTML, and timeline HTML. Rare-task publishing uses overwrite mode: choose separate output roots to preserve earlier runs even though workflow report filenames are timestamped.
+`<outdir>/pipeline_info/` has the Nextflow trace, report and timeline. A rerun into the same `outdir` **overwrites** results, so use a new one to keep earlier runs.
+
+Multiple-testing correction, plots and interpretation are outside these workflows.
+
+---
+
+Problems? See [Troubleshooting](TROUBLESHOOTING.md#rvat).

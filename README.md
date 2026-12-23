@@ -1,173 +1,87 @@
 # 🧬 GWAS, rare-variant tests and PRS on Genomics England CloudOS
 
-Ready-to-use Nextflow workflows and containers for analysing **Genomics England (GEL) AggV3 whole-genome sequencing data** on **CloudOS**.
+Nextflow workflows, scripts and containers for analysing **Genomics England (GEL) AggV3 whole-genome sequencing data** on **CloudOS**, with a step-by-step guide for each analysis.
 
-This repository shows how to run three analyses:
+> [!IMPORTANT]
+> **You need access granted by Genomics England before you can use this repository on GEL data.**
+> - **Research Environment (RE):** apply through the [Genomics England Research Network](https://www.genomicsengland.co.uk/join-us).
+> - **CloudOS:** needs a **separate registration** with GEL ([how to request it](https://re-docs.genomicsengland.co.uk/cloudos/)).
+>
+> This repository contains **code and documentation only**: no participant data, and no access to any. All sample IDs in the examples are made up.
 
-| Track | Question it answers | Tools | Guide |
-|---|---|---|---|
-| **A. GWAS** | Which single variants are associated with the trait? | PLINK2, REGENIE | [docs/GWAS.md](docs/GWAS.md) |
-| **B. RVAT** | Do rare variants in a gene or region, taken together, affect the trait? | VEP, REGENIE set-based tests | [docs/RVAT.md](docs/RVAT.md) |
-| **C. PRS** | What is each participant's polygenic score, from weights estimated elsewhere? | PLINK2 `--score` | [docs/PRS.md](docs/PRS.md) |
+## Which track do I need?
 
-Everything is shown with a **worked example: cutaneous melanoma (`CM`, binary trait)**. Phenotype names, covariates and some thresholds are specific to that study: treat the scripts as templates to adapt, not as a black box.
+| Track | Question it answers | Method | Code | Guide |
+|---|---|---|---|---|
+| **A. GWAS** | Which single variants are associated with the trait? | REGENIE Steps 1 and 2 | [`gwas/`](gwas/) | [docs/GWAS.md](docs/GWAS.md) |
+| **B. RVAT** | Do rare variants in a gene or region, taken together, affect the trait? | REGENIE set-based tests (burden, SKAT-O, ACAT) | [`rvat/`](rvat/) | [docs/RVAT.md](docs/RVAT.md) |
+| **C. PRS** | What is each participant's polygenic score, from weights estimated elsewhere? | PLINK2 `--score` | [`prs/`](prs/) | [docs/PRS.md](docs/PRS.md) |
 
-```mermaid
-flowchart TB
-  IN[AggV3 chromosome PGENs<br/>+ site-QC lists<br/>+ phenotype / covariates]
-  IN --> A1[QC + LD pruning] --> A2[REGENIE Step 1<br/>LOCO predictions] --> A3[A. GWAS<br/>REGENIE Step 2]
-  IN --> A3
-  IN --> B1[VEP annotation + masks] --> B2[B. RVAT<br/>REGENIE set-based tests]
-  A2 --> B2
-  W[PRS weights<br/>via airlock] --> C1[C. PRS<br/>extract + score]
-  IN --> C1
-```
+Track B needs the REGENIE Step 1 LOCO predictions, so **for RVAT alone, first run GWAS steps 1–4** (step 5 is not needed). Track C is independent of both.
 
-## Contents
+## Overview
 
-1. [Before you start](#before-you-start)
-2. [How to launch a workflow on CloudOS](#how-to-launch-a-workflow-on-cloudos)
-3. [Track A: GWAS](#track-a-gwas)
-4. [Track B: RVAT](#track-b-rvat)
-5. [Track C: PRS](#track-c-prs)
-6. [Lessons learned on GEL CloudOS](#lessons-learned-on-gel-cloudos)
-7. [Adapting to your study](#adapting-to-your-study)
-8. [Contact and licence](#contact-and-licence)
+<p align="center">
+  <img src="docs/figures/overview.svg" width="100%" alt="Overview of the three tracks inside the GEL CloudOS environment. Track A, GWAS: shared QC, LD pruning, Step 1 genotypes, REGENIE Step 1, REGENIE Step 2, giving an association result per variant. Track B, RVAT: VEP annotation, masks for coding genes, cCREs and ncRNAs, then set-based tests that also use the LOCO predictions from REGENIE Step 1, giving a result per gene or region. Track C, PRS: check weights, extract variants, score, giving a score per participant.">
+</p>
 
----
+Read each row from left to right. The one link between tracks is the **LOCO file**: REGENIE Step 1 (A 04) must finish before the rare-variant tests (B 03).
 
-## Before you start
+## Quick start
 
-**You need**
+1. **Prepare:** get access, fork this repository, and put your cohort files in the expected formats: [docs/SETUP.md](docs/SETUP.md).
+   For another trait or cohort, read [Adapting to your study](#adapting-to-your-study) first.
+2. **Open the guide** for your track and follow the numbered steps. Folder numbers are the running order.
+3. **Launch** each Nextflow step from a deployment branch: [how to launch](docs/SETUP.md#4-launch-a-workflow-on-cloudos).
+4. **Check** each step's outputs before starting the next; every step in the guides ends with what to check.
+5. **If something fails:** [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-- A GEL CloudOS account and access to AggV3 ([GEL CloudOS guide](https://re-docs.genomicsengland.co.uk/cloudos/)).
-- Your own cohort files: a phenotype file, a covariate file, and per-chromosome site-QC variant lists. These are **not** created by this repository.
-
-**Genotypes.** All tracks read the AggV3 chromosome-level bi-allelic PGENs ([GEL docs](https://re-docs.genomicsengland.co.uk/aggv3_data_overview/)). On CloudOS they are under *Added Catalog Data → GEL Germline DRAGEN 3.7.8*:
+## Repository map
 
 ```text
-357851407625-germline-aggregate-v3/data/euw2-dragen-igg-20250430075006-msvcf-version-1/data/chrom-msvcf/
-  chrom-N/postproc-pgen/dragen.{pgen,pvar,psam}
+gwas/                       Track A
+  01_shared_qc/               high-quality common SNPs, per chromosome
+  02_ld_pruning/              LD-pruned marker lists
+  03_step1_genotypes/         extract + merge into one genotype set (interactive)
+  04_regenie_step1/           whole-genome regression -> LOCO predictions
+  05_regenie_step2/           single-variant association
+rvat/                       Track B
+  01_vep_annotation/          VEP fields per variant, merged by chromosome
+  02_masks/                   coding/  ccre/  ncrna/
+  03_association/             coding/  ccre/  ncrna/
+prs/                        Track C
+containers/                 Dockerfiles: plink2, regenie, vep_extractor
+tools/                      make_deploy_branch.sh
+docs/                       guides, setup, troubleshooting, old file names
 ```
 
-Use the `chrom-msvcf` folder as `pgen_root`.
-
-**Variant IDs** are `chrN:POS:REF:ALT`, exactly as in the PVAR (e.g. `chr21:10000001:A:G`). Do not add a `DRAGEN:` prefix.
-
-**Phenotype and covariates** (whitespace-delimited; IDs below are synthetic):
-
-```text
-FID        IID        CM          # 0 = control, 1 = case, NA = missing
-sample001  sample001  0
-```
-
-```text
-FID IID genetic_sex study_source year_of_birth PC1 ... PC20    # 25 columns
-```
-
-**Containers** (public, on GitHub Container Registry; Dockerfiles in [`containers/`](containers/)):
-
-| Image | Used by |
-|---|---|
-| `ghcr.io/shiyuzhang0522/gel-gwas-regenie-plink2:alpha7-20260808` | QC, pruning, PRS |
-| `ghcr.io/shiyuzhang0522/regenie:4.1.2` | REGENIE Steps 1 and 2 |
-| `ghcr.io/shiyuzhang0522/gel-vep-extractor:v1.1.0` | VEP annotation extraction |
-
-More detail on software and environments: [docs/REFERENCE.md](docs/REFERENCE.md).
-
----
-
-## How to launch a workflow on CloudOS
-
-The same steps apply to every Nextflow workflow in this repository.
-
-1. **Use a deployment branch.** CloudOS needs `main.nf` and `nextflow.config` at the **root** of the branch it imports. In this repository the code lives in sub-folders, so each workflow is deployed from a branch that copies its two files to the root (example: `deploy/prs-scoring`). Keep the canonical code in its folder on `main`.
-2. **Import the pipeline.** *Pipelines & Tools → New → Nextflow*: enter the repository URL **without** `/tree/...`. Under *Advanced*, set **Main file** = `main.nf` and **Version** = the deployment branch.
-3. **Set the launch options.** Nextflow `24.04.4`, Profile empty, Parameter setup *Custom*.
-4. **Add parameters.** Names without `--`. Pick inputs as **data items**: catalog data (AggV3) or files in your project. Type plain text only for values such as `outdir`.
-5. **Choose the project and run.** On the Monitor page, check that **Revision** shows the commit you expect, and record the analysis ID.
-6. **If a task fails,** open *View log*: the message names the failed task and its exit status. Clone the analysis to rerun with changed parameters.
-
----
-
-## Track A: GWAS
-
-```text
-Shared QC → LD pruning → extract + merge (interactive) → REGENIE Step 1 → REGENIE Step 2
-```
-
-| Step | Entry script | Output |
-|---|---|---|
-| 1. Shared QC | [`01_shared_QC/main.nf`](01_shared_QC/main.nf) | High-quality common SNPs per chromosome |
-| 2. LD pruning | [`02_LD_pruning/main.nf`](02_LD_pruning/main.nf) | Pruned marker lists |
-| 3. Extract + merge | `02_LD_pruning/01_*.sh`, `02_*.sh` (interactive) | Genome-wide Step 1 genotypes |
-| 4. REGENIE Step 1 | [`Step.1.REGENIE/main.nf`](Step.1.REGENIE/main.nf) | `GEL_CM_REGENIE_step1_1.loco` |
-| 5. REGENIE Step 2 | [`Step.2.GWAS/main.nf`](Step.2.GWAS/main.nf) | `chrN.GEL_CM_REGENIE_step2_CM.regenie.gz` |
-
-Example settings: binary trait with Firth correction (`--bt --firth --approx --firth-se`), `--minMAC 20`.
-
-👉 Full guide, parameters and outputs: **[docs/GWAS.md](docs/GWAS.md)**
-
----
-
-## Track B: RVAT
-
-```text
-VEP annotation → masks (coding / cCRE / ncRNA) → pilot (1 task) → full REGENIE set-based run
-```
-
-| Region class | Masks | Association entry script |
-|---|---|---|
-| Protein-coding genes | `pLoF_only`, `pLoF_Dmis`, `Missense`, `Synonymous` | [`RV-protein-coding.main.nf`](WGS-RV-pipeline/RV-protein-coding/RV-protein-coding.main.nf) |
-| Melanocyte cCREs | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` | [`RV-cCRE.main.nf`](WGS-RV-pipeline/RV-cCRE/RV-cCRE.main.nf) |
-| ncRNA / pseudogene exons | `CADD`, `GERP`, `JARVIS`, `FUNC_ALL`, `ALL` | [`RV-ncRNA/main.nf`](WGS-RV-pipeline/RV-ncRNA/main.nf) |
-
-Example settings: AAF thresholds 0.01 / 0.001 / 0.0001; SKAT-O and ACAT tests; gnomAD NFE AF > 0.01 excluded. It needs the Step 1 LOCO file from Track A.
-
-👉 Full guide, mask formats and outputs: **[docs/RVAT.md](docs/RVAT.md)**
-
----
-
-## Track C: PRS
-
-```text
-weights (via airlock) → PREP (checks) → EXTRACT (per chromosome, parallel) → SCORE
-```
-
-- **Input:** one weight file per P-value cut-off (variant ID, effect allele, weight).
-- **Output:** one score per weight file for every sample, plus effect-allele genotypes of all weighted variants.
-- **Deployment branch:** `deploy/prs-scoring`.
-
-👉 Full guide: **[docs/PRS.md](docs/PRS.md)**; technical details: [`PRS-scoring/README_PRS_scoring.md`](PRS-scoring/README_PRS_scoring.md)
-
----
-
-## Lessons learned on GEL CloudOS
-
-Problems we actually ran into, so you don't have to.
-
-| Problem | Cause | What to do |
-|---|---|---|
-| *"We could not fetch the repository configuration data"* when importing | The branch has no `main.nf` / `nextflow.config` at its root | Import a deployment branch and set *Main file* and *Version* under *Advanced* |
-| A folder cannot be picked as a data item | CloudOS "virtual folders" only group files in the interface | Pick each file as its own data item (the PRS workflow has one parameter per weight file) |
-| Batch tasks cannot find an input | `/home/vscode/session_data/...` paths exist only inside an interactive session | Use data items, or files saved to the project |
-| plink2 `Error: Out of memory` (exit status 2) on a large chromosome | plink2 loads the whole chromosome's variant list first; exit 2 is not retried automatically | Raise the task memory (e.g. `extract_memory` in the PRS workflow) |
-| LD-pruning combine step fails although all 22 chromosomes succeeded | Its `find -type f` check misses Nextflow's staged symlinks | Check the chromosome outputs and combine the lists manually ([docs/GWAS.md](docs/GWAS.md)) |
-| Coding masks: chromosome 16 coordinate error | One gene (ENSG00000310590) is missing from the shared coordinate reference | Use the `chr16fix` mask builder ([docs/RVAT.md](docs/RVAT.md)) |
-| A per-chromosome loop takes hours in an interactive session | Reading AggV3 files is I/O-bound | Run chromosomes in parallel (Nextflow, or several jobs at once) |
-
-More symptoms and fixes: [docs/REFERENCE.md](docs/REFERENCE.md#troubleshooting-table).
-
----
+Every Nextflow folder contains one `main.nf` and one `nextflow.config`. Files were renamed in December 2026; to trace an earlier run or log, see [docs/FILE_NAMES.md](docs/FILE_NAMES.md).
 
 ## Adapting to your study
 
-- **Hard-coded in the example:** the phenotype name `CM`, the binary-trait flags, the 25-column covariate set, output names and some thresholds. Change them in your own fork, then validate.
-- **Autosomes only:** chromosomes 1–22.
-- **For reproducibility, record:** the commit (shown as *Revision* in CloudOS), the Nextflow version, container tags, every parameter, the analysis ID, and the cohort definition.
-- **Data privacy:** per-sample outputs and logs may contain participant identifiers. Keep them inside the GEL environment and export only aggregate results through the airlock.
+The worked example is **cutaneous melanoma (`CM`, binary trait)**. Treat the scripts as templates to adapt, not as a black box.
 
----
+**What must change?**
+
+| Your study | GWAS and RVAT | PRS |
+|---|---|---|
+| Another **binary** trait, same 23 covariates | **No code edits:** keep the phenotype column header `CM` and code it 0/1/NA. Outputs will still be labelled `CM`, so record the real trait | Set your own cut-offs and counts: [PRS guide](docs/PRS.md#other-cut-offs-or-a-single-weight-file) |
+| Other covariates | Edit `--catCovarList` in every REGENIE `main.nf`, and the 25-column header check in `rvat/03_association/*/main.nf` | Not used |
+| A **quantitative** trait | Not supported as written: `--bt`, the Firth options and the RVAT 0/1/NA check are fixed. Edit these in Steps 1 and 2 and RVAT, and rerun Step 1 | Works; interpret the weights on their own scale |
+| Another tissue's regulatory elements | The cCRE class is **melanocyte-specific**. Supply your own BED in the [same format](docs/RVAT.md#22-melanocyte-ccre); outputs keep the `Melanocyte` label | Not used |
+
+To find every line to edit:
+
+```bash
+grep -nE -- '--phenoCol|CM GEL|_CM[.]|--bt|--firth|--approx|--pThresh|--catCovarList|NF!=' gwas/0[45]*/main.nf rvat/03_association/*/main.nf
+```
+
+**Also keep in mind**
+
+- **Autosomes only:** chromosomes 1–22.
+- **New regions or gene annotations:** reconsider the cCRE/exon reference, coordinate conventions, transcript-selection rules, score thresholds and the chromosome 16 exclusion. An exception made for our reference may not apply to yours.
+- **Record for each run:** the commit (*Revision* in CloudOS), Nextflow version, container tags (and digests where available), input dataset and reference versions, every parameter, final resources, the analysis ID, the cohort definition, mask-builder logs, and the Step 1 model used for each Step 2 run.
+- **Data privacy:** per-sample outputs, logs and mask lists may contain participant or controlled-data identifiers. Keep them inside the GEL environment and export only aggregate results through the airlock.
 
 ## Contact and licence
 

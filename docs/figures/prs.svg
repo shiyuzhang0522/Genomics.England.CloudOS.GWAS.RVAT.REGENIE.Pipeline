@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" font-family="Helvetica, Arial, sans-serif" role="img"><title>Track C: polygenic risk scores</title><defs>
+<marker id="m1F6F78" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1F6F78"/></marker>
+<marker id="mB5562B" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B5562B"/></marker>
+<marker id="m7A4B7F" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7A4B7F"/></marker>
+<marker id="m2B3A55" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2B3A55"/></marker>
+</defs>
+<rect width="1200" height="600" rx="18" fill="#FFFDF9"/>
+<rect x="14" y="14" width="1172" height="572" rx="14" fill="none" stroke="#2B3A55" stroke-width="2"/>
+<path d="M14 62V28a14 14 0 0 1 14-14H1172a14 14 0 0 1 14 14V62z" fill="#2B3A55"/>
+<circle cx="52" cy="38" r="14" fill="#F3EAF4"/>
+<text x="52" y="44" font-size="16" fill="#7A4B7F" font-weight="700" text-anchor="middle">C</text>
+<text x="78" y="44" font-size="19" fill="#FFFDF9" font-weight="700" text-anchor="start">PRS</text>
+<text x="1164" y="44" font-size="15" fill="#FFFDF9" text-anchor="end">What is each participant’s polygenic score?</text>
+<text x="48" y="92" font-size="13" fill="#5B6785" font-weight="700" text-anchor="start">YOU PROVIDE</text>
+<text x="236" y="92" font-size="13" fill="#5B6785" font-weight="700" text-anchor="start">STEPS</text>
+<text x="1000" y="92" font-size="13" fill="#5B6785" font-weight="700" text-anchor="start">YOU GET</text>
+<rect x="32" y="108" width="1136" height="196" rx="12" fill="#F3EAF4"/>
+<text x="48" y="140" font-size="17" fill="#7A4B7F" font-weight="700" text-anchor="start">One workflow, three stages</text>
+<text x="276" y="140" font-size="15" fill="#2B3A55" text-anchor="start">one score for each weight file</text>
+<rect x="48" y="162" width="132" height="25" rx="5" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="58" y="179" font-size="13" fill="#2B3A55" text-anchor="start">weights p5e-8</text>
+<rect x="48" y="193" width="132" height="25" rx="5" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="58" y="210" font-size="13" fill="#2B3A55" text-anchor="start">weights p5e-7</text>
+<rect x="48" y="224" width="132" height="25" rx="5" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="58" y="241" font-size="13" fill="#2B3A55" text-anchor="start">weights p5e-6</text>
+<text x="48" y="278" font-size="14.5" fill="#2B3A55" text-anchor="start">Phenotype file</text>
+<rect x="236" y="162" width="228" height="124" rx="10" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="248" y="185" font-size="13.5" fill="#7A4B7F" font-weight="700" text-anchor="start">PREP</text>
+<text x="248" y="208" font-size="16" fill="#2B3A55" font-weight="700" text-anchor="start">Check weights</text>
+<text x="248" y="227" font-size="16" fill="#2B3A55" font-weight="700" text-anchor="start">and samples</text>
+<text x="248" y="273" font-size="13" fill="#5B6785" text-anchor="start">IDs, alleles, expected counts</text>
+<rect x="485" y="162" width="228" height="124" rx="10" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="497" y="185" font-size="13.5" fill="#7A4B7F" font-weight="700" text-anchor="start">EXTRACT</text>
+<text x="497" y="208" font-size="16" fill="#2B3A55" font-weight="700" text-anchor="start">Pull weighted variants</text>
+<text x="497" y="273" font-size="13" fill="#5B6785" text-anchor="start">one task per chromosome</text>
+<circle cx="695" cy="180" r="10" fill="#2B3A55"/>
+<text x="695" y="184.5" font-size="12.5" fill="#FFFDF9" font-weight="700" text-anchor="middle">G</text>
+<rect x="497" y="223" width="44" height="25" rx="12.5" fill="#F3EAF4"/>
+<text x="519.0" y="240" font-size="12.5" fill="#7A4B7F" font-weight="700" text-anchor="middle">chr1</text>
+<rect x="547" y="223" width="44" height="25" rx="12.5" fill="#F3EAF4"/>
+<text x="569.0" y="240" font-size="12.5" fill="#7A4B7F" font-weight="700" text-anchor="middle">chr2</text>
+<rect x="597" y="223" width="32" height="25" rx="12.5" fill="#F3EAF4"/>
+<text x="613.0" y="240" font-size="12.5" fill="#7A4B7F" font-weight="700" text-anchor="middle">…</text>
+<rect x="635" y="223" width="52" height="25" rx="12.5" fill="#F3EAF4"/>
+<text x="661.0" y="240" font-size="12.5" fill="#7A4B7F" font-weight="700" text-anchor="middle">chr22</text>
+<rect x="734" y="162" width="228" height="124" rx="10" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="746" y="185" font-size="13.5" fill="#7A4B7F" font-weight="700" text-anchor="start">SCORE</text>
+<text x="746" y="208" font-size="16" fill="#2B3A55" font-weight="700" text-anchor="start">Merge, score, report QC</text>
+<text x="746" y="273" font-size="13" fill="#5B6785" text-anchor="start">PLINK2 --score</text>
+<path d="M465 224L483 224" stroke="#7A4B7F" stroke-width="2" fill="none" marker-end="url(#m7A4B7F)"/>
+<path d="M714 224L732 224" stroke="#7A4B7F" stroke-width="2" fill="none" marker-end="url(#m7A4B7F)"/>
+<path d="M964 224L988 224" stroke="#7A4B7F" stroke-width="2" fill="none" marker-end="url(#m7A4B7F)"/>
+<text x="1000" y="210" font-size="16" fill="#7A4B7F" font-weight="700" text-anchor="start">Score</text>
+<text x="1000" y="231" font-size="16" fill="#7A4B7F" font-weight="700" text-anchor="start">per participant</text>
+<text x="1000" y="253" font-size="13.5" fill="#2B3A55" text-anchor="start">stays inside GEL</text>
+<rect x="32" y="324" width="1136" height="204" rx="12" fill="#F3EAF4"/>
+<text x="48" y="356" font-size="17" fill="#7A4B7F" font-weight="700" text-anchor="start">How one score is made</text>
+<text x="244" y="356" font-size="15" fill="#2B3A55" text-anchor="start">one participant, three variants, made-up numbers</text>
+<text x="48" y="408" font-size="14.5" fill="#2B3A55" text-anchor="start">Copies of the</text>
+<text x="48" y="428" font-size="14.5" fill="#2B3A55" text-anchor="start">effect allele</text>
+<text x="48" y="466" font-size="14.5" fill="#2B3A55" text-anchor="start">Weight (log-OR)</text>
+<text x="48" y="506" font-size="14.5" fill="#2B3A55" text-anchor="start">Contribution</text>
+<circle cx="311" cy="412" r="11" fill="#7A4B7F" stroke="#7A4B7F" stroke-width="2"/>
+<circle cx="341" cy="412" r="11" fill="#7A4B7F" stroke="#7A4B7F" stroke-width="2"/>
+<text x="326" y="466" font-size="16" fill="#2B3A55" text-anchor="middle">× 0.12</text>
+<text x="326" y="506" font-size="17" fill="#7A4B7F" font-weight="700" text-anchor="middle">0.24</text>
+<text x="431" y="506" font-size="17" fill="#5B6785" font-weight="700" text-anchor="middle">+</text>
+<circle cx="521" cy="412" r="11" fill="#7A4B7F" stroke="#7A4B7F" stroke-width="2"/>
+<circle cx="551" cy="412" r="11" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="536" y="466" font-size="16" fill="#2B3A55" text-anchor="middle">× −0.05</text>
+<text x="536" y="506" font-size="17" fill="#7A4B7F" font-weight="700" text-anchor="middle">−0.05</text>
+<text x="641" y="506" font-size="17" fill="#5B6785" font-weight="700" text-anchor="middle">+</text>
+<circle cx="731" cy="412" r="11" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<circle cx="761" cy="412" r="11" fill="#FFFDF9" stroke="#7A4B7F" stroke-width="2"/>
+<text x="746" y="466" font-size="16" fill="#2B3A55" text-anchor="middle">× 0.30</text>
+<text x="746" y="506" font-size="17" fill="#7A4B7F" font-weight="700" text-anchor="middle">0.00</text>
+<text x="851" y="506" font-size="17" fill="#5B6785" font-weight="700" text-anchor="middle">=</text>
+<rect x="940" y="478" width="196" height="44" rx="22" fill="#7A4B7F"/>
+<text x="1038" y="506" font-size="18" fill="#FFFDF9" font-weight="700" text-anchor="middle">score = 0.19</text>
+<circle cx="58" cy="561" r="10" fill="#2B3A55"/>
+<text x="58" y="565.5" font-size="12.5" fill="#FFFDF9" font-weight="700" text-anchor="middle">G</text>
+<text x="76" y="566" font-size="14.5" fill="#2B3A55" text-anchor="start">reads AggV3 genotype or variant files directly</text>
+<rect x="440" y="550" width="34" height="21" rx="5" fill="#FFFDF9" stroke="#2B3A55" stroke-width="2"/>
+<text x="484" y="566" font-size="14.5" fill="#2B3A55" text-anchor="start">Nextflow workflow</text>
+<text x="1152" y="566" font-size="14.5" fill="#2B3A55" font-weight="700" text-anchor="end">Weights enter through the airlock</text>
+</svg>

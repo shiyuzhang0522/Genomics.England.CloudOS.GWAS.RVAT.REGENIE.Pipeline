@@ -1,1 +1,5 @@
 .nextflow/
+.nextflow.log*
+work/
+.DS_Store
+__pycache__/
