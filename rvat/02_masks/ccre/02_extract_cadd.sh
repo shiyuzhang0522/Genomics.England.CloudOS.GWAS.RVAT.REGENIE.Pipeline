@@ -272,9 +272,9 @@ fi
 #
 #   #CHROM  POS  ID  REF  ALT  QUAL  FILTER  INFO
 #
-# Example:
+# Example (made-up variant, not real data):
 #
-#   22  16050075  chr22:16050075:G:A  G  A  ...
+#   22  20000001  chr22:20000001:G:A  G  A  ...
 #
 # BED representation:
 #

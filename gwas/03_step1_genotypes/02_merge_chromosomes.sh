@@ -23,13 +23,15 @@ set -euo pipefail
 # Paths
 ############################
 
+# Defaults can be overridden from the command line (INPUT_DIR, OUTPUT_DIR).
+
 BASE_DIR="/home/vscode/session_data/REGENIE.GWAS/GWAS.pipeline"
 
 
-INPUT_DIR="${BASE_DIR}/Extracted.HQ.Pruned.Var.GT.Step.1"
+INPUT_DIR="${INPUT_DIR:-${BASE_DIR}/Extracted.HQ.Pruned.Var.GT.Step.1}"
 
 
-OUTPUT_DIR="${BASE_DIR}/REGENIE.Step1.Genotype"
+OUTPUT_DIR="${OUTPUT_DIR:-${BASE_DIR}/REGENIE.Step1.Genotype}"
 
 
 mkdir -p "${OUTPUT_DIR}"

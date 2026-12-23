@@ -1,9 +1,11 @@
-# PRS-scoring
+# PRS scoring: technical details
+
+[← Track C guide](../docs/PRS.md) · [Main README](../README.md)
 
 Nextflow (DSL2) workflow that computes three cutaneous melanoma (CM) polygenic risk scores for every sample of the GEL CM GWAS cohort from AggV3 WGS genotypes, and exports the genotypes of all weighted variants.
 
 - Entry script: `main.nf`; configuration: `nextflow.config`.
-- CloudOS only detects a root-level `main.nf`, so runs use the deployment branch `deploy/prs-scoring`, where these two files are copied to the repository root. The files in this folder are the canonical source.
+- CloudOS only detects a root-level `main.nf`, so runs use a [deployment branch](../docs/SETUP.md#41-create-a-deployment-branch), where these two files are copied to the repository root. Our runs below used the older branch `deploy/prs-scoring`. The files in this folder are the canonical source.
 
 ## Model
 
@@ -48,10 +50,10 @@ Every check stops the run on failure.
 | `weights_dir` | alternative | directory holding all three `PRS_weights_p<cut-off>.tsv`; not together with the per-file parameters |
 | `cutoffs` | `5e-8,5e-7,5e-6` | |
 | `expected_variants` | `5e-8:148,5e-7:217,5e-6:440` | |
-| `expected_samples` | `88690` | |
+| `expected_samples` | required | Number of samples in `pheno_file`; the run stops if any step has a different number |
 | `chromosomes` | `1-22` | a subset marks the run as incomplete in the run summary |
 | `outdir` | `PRS-Scoring/Results` | |
-| `extract_cpus`, `extract_memory` | `2`, `8 GB` | |
+| `extract_cpus`, `extract_memory` | `2`, `128 GB` | 8 GB failed on chr2, 128 GB completed (see [CloudOS runs](#cloudos-runs-gel-cm-cohort)); values in between are untested |
 | `score_cpus`, `score_memory` | `4`, `16 GB` | |
 | `plink2_image` | `ghcr.io/shiyuzhang0522/gel-gwas-regenie-plink2:alpha7-20260808` | |
 
@@ -88,7 +90,7 @@ Not covered locally: the container's plink2 build (alpha7, 2026-08-08) and AWS B
 
 | Date | Analysis ID | Revision | Change | Result |
 |---|---|---|---|---|
-| 2026-12-11 | `6b1c037568bb871b09fed217` | `bf7b896` | defaults (`extract_memory = 8 GB`) | Failed: `EXTRACT (chr2)` plink2 `Out of memory` at `--memory 6963`, exit status 2 (not retried). PREP and 10 EXTRACT tasks had completed |
+| 2026-12-11 | `6b1c037568bb871b09fed217` | `bf7b896` | defaults at that revision (`extract_memory = 8 GB`) | Failed: `EXTRACT (chr2)` plink2 `Out of memory` at `--memory 6963`, exit status 2 (not retried). PREP and 10 EXTRACT tasks had completed |
 | 2026-12-12 | `6b1ca99be010458004e3583d` | `bf7b896` | `extract_memory = 128 GB` | Complete: 24 tasks (PREP, 22 EXTRACT, SCORE), 0 failed, 0 retried; 12 min 15 s |
 
 Output content checks (`qc/run_summary.tsv`, `qc/variant_qc.tsv`) are recorded separately once reviewed.

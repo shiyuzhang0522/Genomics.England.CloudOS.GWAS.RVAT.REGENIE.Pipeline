@@ -315,17 +315,18 @@ process COMBINE_PRUNED_LISTS {
 
     # -------------------------------------------------------------------------
     # Check that all 22 chromosome outputs are present
+    # (find -L: Nextflow stages inputs as symbolic links)
     # -------------------------------------------------------------------------
 
     n_prune_files=\$(
-        find . -maxdepth 1 \
+        find -L . -maxdepth 1 \
             -name 'chr*.LD_pruned.prune.in' \
             -type f |
         wc -l
     )
 
     n_summary_files=\$(
-        find . -maxdepth 1 \
+        find -L . -maxdepth 1 \
             -name 'chr*.LD_pruned.summary.tsv' \
             -type f |
         wc -l

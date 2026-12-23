@@ -576,12 +576,14 @@ workflow {
     if (params.help) {
         log.info '''
 GEL CM PRS scoring pipeline
-Required: --pgen_root --pheno_file and either
+Required: --pgen_root --pheno_file
+          --expected_samples <number of samples in pheno_file>
+          and either
           --weights_p5e8 --weights_p5e7 --weights_p5e6 (one file per cut-off)
           or --weights_dir (directory with PRS_weights_p<cut-off>.tsv)
 Default:  --cutoffs 5e-8,5e-7,5e-6
           --expected_variants 5e-8:148,5e-7:217,5e-6:440
-          --expected_samples 88690 --chromosomes 1-22
+          --chromosomes 1-22
 Output:   --outdir PRS-Scoring/Results
 Pilot:    --chromosomes 22 (scores then cover chr22 variants only)
 CloudOS supplies the execution backend and work directory.
@@ -589,7 +591,7 @@ CloudOS supplies the execution backend and work directory.
         return
     }
 
-    ['pgen_root', 'pheno_file'].each { name ->
+    ['pgen_root', 'pheno_file', 'expected_samples'].each { name ->
         if (!params[name]?.toString()?.trim()) error "Missing required parameter --${name}"
     }
     if (!params.outdir?.toString()?.trim()) error '--outdir must not be empty.'

@@ -30,13 +30,16 @@ set -euo pipefail
 # Paths
 ############################
 
+# Defaults can be overridden from the command line, e.g.
+#   INPUT_DIR=/path/shared_QC PRUNE_DIR=/path/LD_pruning bash <this script>
+
 FILESYSTEM_DIR="/home/vscode/session_data/filesystems"
 
-INPUT_DIR="${FILESYSTEM_DIR}/results"
+INPUT_DIR="${INPUT_DIR:-${FILESYSTEM_DIR}/results}"
 
-PRUNE_DIR="${FILESYSTEM_DIR}"
+PRUNE_DIR="${PRUNE_DIR:-${FILESYSTEM_DIR}}"
 
-OUTPUT_DIR="/home/vscode/session_data/REGENIE.GWAS/GWAS.pipeline/Extracted.HQ.Pruned.Var.GT.Step.1"
+OUTPUT_DIR="${OUTPUT_DIR:-/home/vscode/session_data/REGENIE.GWAS/GWAS.pipeline/Extracted.HQ.Pruned.Var.GT.Step.1}"
 
 
 mkdir -p "${OUTPUT_DIR}"
@@ -162,7 +165,7 @@ echo "Extraction completed successfully"
 echo "=========================================="
 
 # Sanity check after finishing 22 chromosomes
-cd /home/vscode/session_data/REGENIE.GWAS/GWAS.pipeline/Extracted.HQ.Pruned.Var.GT.Step.1
+cd "${OUTPUT_DIR}"
 
 for chr in {1..22}; do
     echo -n "chr${chr}: "

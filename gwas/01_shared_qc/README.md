@@ -1,4 +1,6 @@
-# 01_shared_QC
+# 01 Shared QC: technical details
+
+[← Track A guide](../../docs/GWAS.md#step-1-shared-qc) · [Main README](../../README.md)
 
 Chromosome-parallel shared genotype quality control for preparing high-quality common SNP genotype datasets from Genomics England AggV3 WGS data for downstream REGENIE Step 1 analysis.
 
@@ -181,7 +183,7 @@ containers/plink2/
 ## Nextflow files
 
 ```text
-01_shared_QC/
+gwas/01_shared_qc/
 ├── main.nf
 ├── nextflow.config
 └── README.md
@@ -212,11 +214,11 @@ The outputs from this pipeline are used as input to the subsequent LD-pruning st
 ```text
 AggV3 WGS
    ↓
-01_shared_QC
+01_shared_qc
    ↓
 HQ common SNP PGENs
    ↓
-02_LD_pruning
+02_ld_pruning
    ↓
 REGENIE Step 1 variant set
 ```

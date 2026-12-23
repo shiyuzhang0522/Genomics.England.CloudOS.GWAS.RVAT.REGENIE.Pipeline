@@ -23,8 +23,10 @@ Scientific settings
 --aaf-bins AAF --vc-maxAAF AAF --vc-tests skato,acato-full
 --bt --firth --firth-se --approx --pThresh 0.05 --bsize 400
 --write-mask-snplist --check-burden-files
-UKBB's documented defaults are explicit: --minMAC 5 --build-mask max
---vc-MACthr 10. Other REGENIE defaults are retained. In particular, the
+--vc-MACthr 10 is explicit.
+--minMAC and --build-mask are left at the REGENIE defaults, as in UKBB
+(5 and max in REGENIE v4.1.2: src/Regenie.hpp lines 311 and 380-381).
+Other REGENIE defaults are retained. In particular, the
 standard singleton-mask behavior is not disabled.
 
 Inputs

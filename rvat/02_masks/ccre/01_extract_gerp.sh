@@ -222,9 +222,9 @@ fi
 #
 #   #CHROM  POS  ID  REF  ALT  QUAL  FILTER  INFO
 #
-# Example:
+# Example (made-up variant, not real data):
 #
-#   21  5010006  chr21:5010006:A:C  A  C  0  LowGTR  ...
+#   21  10000001  chr21:10000001:A:G  A  G  0  PASS  ...
 #
 # Convert:
 #
@@ -234,9 +234,9 @@ fi
 #
 #   CHROM  POS-1  POS  ID  REF  ALT
 #
-# Example:
+# Example (made-up variant, not real data):
 #
-#   21  5010005  5010006  chr21:5010006:A:C  A  C
+#   21  10000000  10000001  chr21:10000001:A:G  A  G
 #
 # Important:
 #   - ALL records are retained regardless of FILTER status.

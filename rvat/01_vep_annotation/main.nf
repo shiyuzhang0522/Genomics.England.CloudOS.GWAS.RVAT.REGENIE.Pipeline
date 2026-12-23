@@ -39,8 +39,11 @@ Parameters
 params.manifest = null
 params.outdir = "results"
 
-params.extract_script =
-    "${projectDir}/WGS-RV-pipeline/RV-protein-coding/Extract.VEP.Annotations/scripts/extract_v8.py"
+// The extractor is found next to main.nf (run from this folder) or at its
+// repository path (main.nf deployed at the root of a CloudOS branch).
+params.extract_script = file("${projectDir}/extract_vep.py").exists()
+    ? "${projectDir}/extract_vep.py"
+    : "${projectDir}/rvat/01_vep_annotation/extract_vep.py"
 
 
 if( !params.manifest ) {

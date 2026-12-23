@@ -224,9 +224,9 @@ fi
 #
 #   #CHROM  POS  ID  REF  ALT  QUAL  FILTER  INFO
 #
-# Example:
+# Example (made-up variant, not real data):
 #
-#   22  16559110  chr22:16559110:A:G  A  G  ...
+#   22  20000001  chr22:20000001:A:G  A  G  ...
 #
 # Convert to:
 #
